@@ -1,0 +1,97 @@
+# BriefReady
+
+BriefReady turns an informal client request into an editable six-part project brief with an explainable clarity score, revision tracking, and handoff exports.
+
+## What it does
+
+- **Six editable sections**: confirmed requirements, unclear wording, missing decisions, verbatim quotes, a deliverables checklist, and client clarification questions.
+- **Explainable clarity score**: recalculates as items are edited, resolved, or completed, with a reset back to the AI score.
+- **Gap resolution**: turn vague wording or missing decisions into client questions, or record the decision directly.
+- **Revisions**: snapshot a brief, analyse a follow-up message, and compare what changed in scope.
+- **Projects library**: every saved brief in one place, with search, status filters, and a 0–100 clarity bar.
+- **Handoff exports**: client clarification message, kickoff handoff, Markdown download, and copyable full brief.
+- **Accounts**: one username and password restores the same projects, revisions, and checklists on any device.
+
+The app shell has five views reached from the navigation drawer: **Home**, **Workspace**, **Projects**, **Settings**, and **Profile**. The drawer is closed by default and opens from the three-line menu button.
+
+## Stack
+
+- Node.js (>=22), Express 4, vanilla JavaScript
+- Tailwind CSS 3.4 (CDN), inline SVG icons, no client framework
+- Supabase Postgres for accounts, sessions, projects, and settings
+- OpenRouter or Google Gemini for analysis
+- Vercel serverless wrapper in `api/`
+
+## Run locally
+
+1. Install dependencies:
+   ```powershell
+   npm.cmd install
+   ```
+2. Create `.env` from `.env.example` and fill in:
+   ```env
+   OPENROUTER_API_KEY=your_openrouter_api_key
+   # or GEMINI_API_KEY=your_gemini_api_key
+   PORT=3000
+   SUPABASE_URL=https://your-project-ref.supabase.co
+   SUPABASE_ANON_KEY=your_publishable_or_anon_key
+   ```
+3. Start the server:
+   ```powershell
+   npm.cmd start
+   ```
+4. Open <http://localhost:3000>.
+
+Use `npm.cmd run dev` for watch mode. The server is the only entry point; the browser never receives server secrets.
+
+## Accounts and storage
+
+Accounts are custom, not Supabase Auth:
+
+- Usernames are case-insensitive and match `^[A-Za-z0-9][A-Za-z0-9_.-]{2,31}$`.
+- Passwords are 8–128 characters and hashed with bcrypt inside Postgres (`pgcrypto`).
+- The browser only holds an opaque `HttpOnly` cookie named `br_session` (30 days, `SameSite=Lax`, `Secure` on HTTPS). JavaScript cannot read the session token.
+- The server calls `SECURITY DEFINER` RPCs (`br_signup`, `br_login`, `br_logout`, `br_me`, `br_state`, `br_project_put`, `br_project_delete`, `br_projects_clear`, `br_settings_put`) with the anon key.
+- Tables live in the non-exposed `app` schema with RLS enabled and no anon grants. The browser cannot query them directly.
+- A user can store up to 60 projects, each up to roughly 400 KB.
+- After eight failed logins the account locks for 15 minutes. Auth routes also have an in-memory per-IP throttle.
+
+On the first sign-in for a given user on a device, existing local projects are imported once. Afterwards the server is the source of truth and `localStorage` is only a cache.
+
+## API
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Provider, model, `hasServerApiKey`, `accountsConfigured`. |
+| `GET` | `/api/auth/session` | Current user or `null`. |
+| `POST` | `/api/auth/signup` | `{ username, password }` → creates account and session. |
+| `POST` | `/api/auth/login` | `{ username, password }` → session cookie. |
+| `POST` | `/api/auth/logout` | Clears the session cookie and session row. |
+| `GET` | `/api/data` | `{ projects, settings }` for the signed-in user. |
+| `POST` | `/api/data/project` | Upsert `{ project }`. |
+| `DELETE` | `/api/data/project/:clientId` | Delete one project. |
+| `DELETE` | `/api/data/projects` | Delete all projects for the account. |
+| `POST` | `/api/data/settings` | Save active project, revision index, mode, and context. |
+| `POST` | `/api/analyze` | `{ rawText, mode?, existingBrief?, followUpText?, projectMeta? }` → `{ brief, provider, modelUsed, fallbackUsed, revisionSummary? }`. |
+
+## Project structure
+
+```text
+├── api/
+│   ├── [...slug].js      # Vercel catch-all handler for /api/*
+│   └── index.js          # Vercel root handler
+├── public/
+│   └── index.html        # SPA: auth gate, app shell, five views, brief editor
+├── server.js             # Express server, account API, RPC client, AI analysis
+├── package.json
+├── vercel.json
+├── .env.example
+└── README.md
+```
+
+## Deployment notes
+
+- Deploy the Express app to Vercel as configured, or run `node server.js` on a Node host.
+- Set `OPENROUTER_API_KEY` (or `GEMINI_API_KEY`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY` in the host environment.
+- Never put a Supabase service-role key in the frontend or in `public/`. Only the publishable/anon key is used.
+- Behind a proxy, Express trusts the forwarded protocol so the session cookie is marked `Secure` only on HTTPS.

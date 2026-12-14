@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "functions": {
+    "api/index.js": { "maxDuration": 60 },
+    "api/[...slug].js": { "maxDuration": 60 },
+    "api/auth/[...slug].js": { "maxDuration": 60 },
+    "api/data/[...slug].js": { "maxDuration": 60 }
+  }
+}
