@@ -78,7 +78,13 @@ On the first sign-in for a given user on a device, existing local projects are i
 
 ```text
 ├── api/
-│   ├── [...slug].js      # Vercel catch-all handler for /api/*
+│   ├── [...slug].js      # Vercel handler for single-segment /api/* routes
+│   ├── auth/
+│   │   └── [...slug].js  # /api/auth/session, /login, /signup, /logout
+│   ├── data/
+│   │   ├── [...slug].js  # /api/data, /settings, /projects
+│   │   └── project/
+│   │       └── [clientId].js  # DELETE /api/data/project/:clientId
 │   └── index.js          # Vercel root handler
 ├── public/
 │   └── index.html        # SPA: auth gate, app shell, five views, brief editor
@@ -91,7 +97,9 @@ On the first sign-in for a given user on a device, existing local projects are i
 
 ## Deployment notes
 
-- Deploy the Express app to Vercel as configured, or run `node server.js` on a Node host.
-- Set `OPENROUTER_API_KEY` (or `GEMINI_API_KEY`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY` in the host environment.
+- Production: <https://brief-ready-liart.vercel.app>
+- Repository: <https://github.com/Atchyutha-Rao/Brief-Ready-By-Hackathon-Hacker>
+- Deploy from this folder with `vercel --prod` (Vercel CLI) after linking the project.
+- Set `OPENROUTER_API_KEY` (or `GEMINI_API_KEY`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY` in the Vercel project's Production environment variables.
 - Never put a Supabase service-role key in the frontend or in `public/`. Only the publishable/anon key is used.
 - Behind a proxy, Express trusts the forwarded protocol so the session cookie is marked `Secure` only on HTTPS.
