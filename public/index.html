@@ -4058,13 +4058,29 @@
       async function initAccounts() {
         document.body.classList.add('overflow-hidden');
         const params = new URLSearchParams(location.search);
-        const oauthError = params.get('authError');
+        let oauthError = params.get('authError') || '';
         const googleDone = params.get('auth') === 'google';
-        if (oauthError || googleDone) {
-          params.delete('authError');
-          params.delete('auth');
+        const rootCode = params.get('code') || '';
+        if (!oauthError && params.get('error')) {
+          oauthError = params.get('error_description') || params.get('error') || 'Google sign-in failed.';
+        }
+        const rawHash = location.hash.startsWith('#') ? location.hash.slice(1) : '';
+        if (!oauthError && rawHash.startsWith('error=')) {
+          const hashParams = new URLSearchParams(rawHash);
+          oauthError = hashParams.get('error_description') || hashParams.get('error') || 'Google sign-in failed.';
+        }
+        if (oauthError || googleDone || rootCode) {
+          ['authError', 'auth', 'code', 'error', 'error_description', 'error_code', 'sb'].forEach((key) => params.delete(key));
           const query = params.toString();
-          history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+          const cleanHash = rawHash.startsWith('error=') ? '#workspace' : location.hash;
+          history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + cleanHash);
+        }
+        if (rootCode) {
+          try {
+            await apiRequest('/api/auth/google/exchange', { method: 'POST', body: JSON.stringify({ code: rootCode }) });
+          } catch (err) {
+            oauthError = oauthError || err?.message || 'Google sign-in could not be completed. Please try again.';
+          }
         }
         try {
           const data = await apiRequest('/api/auth/session');

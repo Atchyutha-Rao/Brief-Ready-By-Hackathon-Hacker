@@ -247,6 +247,63 @@ app.get(['/api/auth/google', '/api/auth/google/start'], throttleAuth, (req, res)
   return res.redirect(`${SUPABASE_URL}/auth/v1/authorize?${params.toString()}`);
 });
 
+async function exchangeGoogleCode(code, verifier) {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=pkce`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+  });
+  const text = await response.text();
+  let payload = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = null;
+    }
+  }
+  if (!response.ok || !payload?.user) {
+    const reason = payload?.msg || payload?.error_description || payload?.error || `OAuth exchange failed (${response.status})`;
+    const error = new Error(reason);
+    error.status = response.status;
+    throw error;
+  }
+  return payload.user;
+}
+
+async function completeGoogleLogin(req, res, code, verifier) {
+  const user = await exchangeGoogleCode(code, verifier);
+  const email = String(user.email || '').trim();
+  const subject = String(user.id || '').trim();
+  const metadataProvider = String(user.app_metadata?.provider || '');
+  const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers.map(String) : [];
+  const identities = Array.isArray(user.identities) ? user.identities : [];
+  const signedInWithGoogle = metadataProvider === 'google'
+    || providers.includes('google')
+    || identities.some((identity) => identity && String(identity.provider || '') === 'google');
+  if (!email || !subject || !signedInWithGoogle) {
+    console.warn('Google login rejected:', {
+      hasEmail: Boolean(email),
+      hasSubject: Boolean(subject),
+      provider: metadataProvider,
+      providers,
+    });
+    return { ok: false, message: 'Google did not return a usable account. Please try another Google account or sign in with your username.' };
+  }
+  const result = await callRpc('br_oauth_login', {
+    p_provider: 'google',
+    p_subject: subject,
+    p_email: email,
+    p_name: String(user.user_metadata?.full_name || user.user_metadata?.name || '').trim(),
+  });
+  res.cookie(SESSION_COOKIE, result.token, sessionCookie(req));
+  return { ok: true, token: result.token };
+}
+
 app.get('/api/auth/google/callback', async (req, res) => {
   if (!ACCOUNTS_CONFIGURED) {
     return authErrorRedirect(req, res, 'Google sign-in is not configured on this server yet.');
@@ -261,65 +318,56 @@ app.get('/api/auth/google/callback', async (req, res) => {
 
   const code = typeof req.query.code === 'string' ? req.query.code : '';
   const state = typeof req.query.state === 'string' ? req.query.state : '';
-  if (!saved?.state || !saved?.verifier || !state || state !== saved.state) {
+  if (!saved?.verifier || !saved?.state) {
+    return authErrorRedirect(req, res, 'Google sign-in expired. Please try again.');
+  }
+  // Supabase Auth returns only the one-time code in PKCE mode, so the HttpOnly
+  // state cookie (which holds the verifier) is the binding secret. If a state is
+  // present, it must match the one we started with.
+  if (state && state !== saved.state) {
     return authErrorRedirect(req, res, 'Google sign-in expired. Please try again.');
   }
   if (!code) {
     return authErrorRedirect(req, res, 'Google did not return a sign-in code. Please try again.');
   }
 
-  let user;
   try {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=pkce`, {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ auth_code: code, code_verifier: saved.verifier }),
-    });
-    const text = await response.text();
-    let payload = null;
-    if (text) {
-      try {
-        payload = JSON.parse(text);
-      } catch {
-        payload = null;
-      }
-    }
-    if (!response.ok || !payload?.user) {
-      const reason = payload?.msg || payload?.error_description || payload?.error || `OAuth exchange failed (${response.status})`;
-      throw new Error(reason);
-    }
-    user = payload.user;
-  } catch (err) {
-    console.error('Google token exchange failed:', err?.message || err);
-    return authErrorRedirect(req, res, 'Google sign-in could not be completed. Please try again.');
-  }
-
-  const email = String(user.email || '').trim();
-  const subject = String(user.id || '').trim();
-  const provider = String(user.app_metadata?.provider || user.identities?.[0]?.provider || '');
-  if (!email || !subject || provider !== 'google') {
-    return authErrorRedirect(req, res, 'Google did not share a verified email address. Please try another account.');
-  }
-
-  try {
-    const result = await callRpc('br_oauth_login', {
-      p_provider: 'google',
-      p_subject: subject,
-      p_email: email,
-      p_name: String(user.user_metadata?.full_name || user.user_metadata?.name || '').trim(),
-    });
-    res.cookie(SESSION_COOKIE, result.token, sessionCookie(req));
+    const done = await completeGoogleLogin(req, res, code, saved.verifier);
+    if (!done.ok) return authErrorRedirect(req, res, done.message);
 
     const target = new URL(safeNextPath(saved.next), requestOrigin(req));
     target.searchParams.set('auth', 'google');
     return res.redirect(target.toString());
   } catch (err) {
-    console.error('Google account link failed:', err?.message || err);
-    return authErrorRedirect(req, res, 'Google sign-in could not create your account. Please try again.');
+    console.error('Google sign-in failed:', err?.status || '', err?.message || err);
+    return authErrorRedirect(req, res, 'Google sign-in could not be completed. Please try again.');
+  }
+});
+
+// Safety net: when Supabase returns the one-time code to the site root instead of
+// the callback (for example when only the Site URL is configured), the frontend
+// forwards it here and the server completes the exchange with the cookie verifier.
+app.post('/api/auth/google/exchange', throttleAuth, async (req, res) => {
+  if (!ACCOUNTS_CONFIGURED) {
+    return res.status(503).json({ error: 'Google sign-in is not configured on this server yet.', code: 'NOT_CONFIGURED' });
+  }
+  const saved = readOauthState(req);
+  const code = typeof req.body?.code === 'string' ? req.body.code : '';
+  res.clearCookie(OAUTH_STATE_COOKIE, { path: '/' });
+  if (!saved?.verifier) {
+    return res.status(400).json({ error: 'Google sign-in expired. Please try again.', code: 'OAUTH_EXPIRED' });
+  }
+  if (!code) {
+    return res.status(400).json({ error: 'Google did not return a sign-in code. Please try again.', code: 'OAUTH_NO_CODE' });
+  }
+  try {
+    const done = await completeGoogleLogin(req, res, code, saved.verifier);
+    if (!done.ok) return res.status(400).json({ error: done.message, code: 'OAUTH_EMAIL' });
+    const user = await callRpc('br_me', { p_token: done.token });
+    return res.json({ user });
+  } catch (err) {
+    console.error('Google sign-in exchange failed:', err?.status || '', err?.message || err);
+    return res.status(400).json({ error: 'Google sign-in could not be completed. Please try again.', code: 'OAUTH_EXCHANGE' });
   }
 });
 

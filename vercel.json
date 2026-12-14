@@ -6,6 +6,7 @@
     "api/[...slug].js": { "maxDuration": 60 },
     "api/auth/[...slug].js": { "maxDuration": 60 },
     "api/auth/google/callback.js": { "maxDuration": 60 },
+    "api/auth/google/exchange.js": { "maxDuration": 60 },
     "api/data/[...slug].js": { "maxDuration": 60 },
     "api/data/project/[clientId].js": { "maxDuration": 60 }
   },
