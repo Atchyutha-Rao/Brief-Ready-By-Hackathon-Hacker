@@ -1705,6 +1705,52 @@
     #auth-account-btn { padding-left: 5px; padding-right: 10px; }
     #account-initial { border-radius: 999px; background: linear-gradient(140deg, #7C5CFC, #F472B6); }
 
+    .google-btn {
+      display: flex;
+      min-height: 46px;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      border: 1px solid #DDE1E7;
+      border-radius: 11px;
+      background: #FFFFFF;
+      color: #1F2430;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .google-btn:hover {
+      background: #FAFBFD;
+      border-color: #C7CDD8;
+      box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.45);
+      transform: translateY(-1px);
+    }
+    .google-btn:active { transform: translateY(0) scale(0.995); }
+    .google-btn[aria-busy="true"] { opacity: 0.62; pointer-events: none; }
+    .google-btn svg { height: 18px; width: 18px; flex: 0 0 18px; }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0 2px;
+      color: #9AA3B2;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, transparent, #E4E8EF 18%, #E4E8EF 82%, transparent);
+    }
+
     .app-sidebar {
       border-right: 1px solid #EDE8F8;
       border-radius: 0 22px 22px 0;
@@ -2152,6 +2198,138 @@
         scroll-behavior: auto !important;
       }
     }
+
+    /* ---------------------------------------------------------------
+       Readability and scale pass
+       --------------------------------------------------------------- */
+
+    .app-topbar { min-height: 74px; }
+    .topbar-titles p { font-size: 10.5px; }
+    .topbar-titles h1 { font-size: 18.5px; letter-spacing: -0.02em; }
+    .topbar-search input { font-size: 13px; }
+
+    .view { padding-top: 32px; padding-bottom: 72px; }
+    .view-head { margin-bottom: 28px; }
+    .view-head h2 { font-size: clamp(28px, 3vw, 36px); }
+    .view-head p { max-width: 68ch; font-size: 14.5px; line-height: 1.65; }
+
+    .panel-head { padding: 18px 22px; }
+    .panel-head h3 { font-size: 15.5px; }
+    .panel-head p { font-size: 12.5px; line-height: 1.55; }
+    .panel-body { padding: 18px 22px 22px; }
+
+    /* Workspace request card -------------------------------------- */
+
+    #request-card { padding: 24px 26px 26px; }
+    #input-heading { font-size: 20px; letter-spacing: -0.02em; }
+    .mode-toggle { padding: 4px; border-radius: 13px; }
+    .mode-toggle button { padding: 7px 13px; font-size: 12.5px; font-weight: 600; border-radius: 9px; }
+    #mode-hint { font-size: 13px; line-height: 1.6; }
+
+    #request-card .editor-shell { padding: 16px 18px; border-radius: 15px; }
+    #request-input { min-height: 200px; font-size: 15.5px; line-height: 1.75; }
+    #samples-panel .sample-chip-btn { padding: 10px 12px; font-size: 12.5px; border-radius: 10px; }
+    .scenario-btn { padding: 12px 15px; font-size: 13px; border-radius: 12px; }
+    #analyse-btn { min-height: 54px; font-size: 15px; border-radius: 15px; letter-spacing: 0.01em; }
+
+    #request-card.is-revision::before {
+      background: linear-gradient(90deg, #F472B6, #B45CF6 38%, #7C5CFC 68%, #F59E0B);
+    }
+    #request-card.is-revision .editor-shell {
+      border-color: #F3C7E2;
+      background: linear-gradient(180deg, #FFF9FD, #FFFFFF 42%);
+    }
+    #request-card.is-revision #input-heading { color: #A21C79; }
+
+    /* Brief toolbar, clarity and saved projects ------------------- */
+
+    #active-toolbar { padding: 18px 20px; }
+    #active-project-title { font-size: 15.5px; padding: 6px 12px; }
+    #active-project-status { font-size: 12.5px; padding: 7px 10px; }
+    #revision-pills button { padding: 4px 9px; font-size: 11.5px; border-radius: 8px; }
+    #active-toolbar nav a { font-size: 12px; padding: 6px 10px; }
+
+    #clarity-score-label { font-size: 13px; padding: 5px 12px; }
+    #clarity-band-desc { font-size: 13px; }
+    #clarity-breakdown { font-size: 11.5px; }
+
+    #saved-projects h3, #saved-projects .text-sm { font-size: 15.5px; }
+    #history-search, #history-status-filter { font-size: 12.5px; padding: 8px 11px; }
+    #history-list { max-height: 218px; gap: 8px; }
+    #history-list > div { padding: 10px 12px; border-radius: 11px; font-size: 12.5px; }
+
+    #revision-summary-panel { padding: 22px 24px; }
+    #revision-summary-panel h3 { font-size: 15.5px; }
+    #revision-summary-panel ul { font-size: 13px; line-height: 1.65; }
+
+    /* Six-part brief cards ---------------------------------------- */
+
+    #output-grid { gap: 22px; }
+    #output-grid > .workspace-card { padding: 24px 26px; border-radius: 18px; }
+    #output-grid h3 { font-size: 15.5px; letter-spacing: -0.01em; }
+    #output-grid ul, #output-grid ol { font-size: 14.25px; line-height: 1.75; }
+    #output-grid li { padding-block: 2px; }
+    .add-item-btn { font-size: 12px; padding: 6px 11px; border-radius: 8px; }
+    #output-grid .text-xs { font-size: 12px; }
+
+    /* Projects ---------------------------------------------------- */
+
+    .projects-summary { gap: 14px; }
+    .ps-card { padding: 18px 20px; }
+    .ps-value { font-size: 24px; }
+    .ps-label { font-size: 12px; }
+    .projects-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .project-card { padding: 22px 20px 18px 24px; gap: 13px; border-radius: 18px; }
+    .pc-title { font-size: 16px; line-height: 1.4; }
+    .pc-domain { font-size: 11px; padding: 4px 9px; }
+    .pc-excerpt, .pc-body { font-size: 12.5px; line-height: 1.6; }
+    .pc-foot, .pc-open { font-size: 11.5px; }
+
+    /* Settings and profile ---------------------------------------- */
+
+    .setting-row { padding: 17px 0; }
+    .setting-row strong { font-size: 14px; }
+    .setting-row span { font-size: 12.5px; line-height: 1.55; }
+    .setting-row select { font-size: 13px; padding: 8px 12px; }
+    .theme-preview { border-radius: 14px; }
+
+    .profile-hero { padding: 28px 30px; border-radius: 22px; }
+    .profile-hero h2 { font-size: 28px; }
+    .profile-hero p { font-size: 13px; }
+    .profile-avatar { height: 64px; width: 64px; font-size: 26px; }
+    .stats-row { gap: 16px; }
+    .stat-card { padding: 18px 20px; border-radius: 17px; }
+    .stat-value { font-size: 26px; }
+    .stat-label { font-size: 12px; }
+
+    /* Home -------------------------------------------------------- */
+
+    .home-hero { padding: 30px 34px; }
+    .home-sub { font-size: 14.5px; line-height: 1.65; }
+    .home-actions .btn-aurora,
+    .home-actions .btn-ghost-dark { min-height: 46px; font-size: 14px; }
+    .qa-card { padding: 15px 16px; }
+    .qa-card strong { font-size: 13.5px; }
+    .qa-card span { font-size: 12px; }
+
+    @media (max-width: 640px) {
+      .app-topbar { min-height: 64px; }
+      .topbar-titles h1 { font-size: 16.5px; }
+      .view { padding: 22px 14px 56px; }
+      .view-head h2 { font-size: 27px; }
+      #request-card { padding: 18px 16px; }
+      #request-input { min-height: 160px; font-size: 15px; }
+      #request-card .editor-shell { padding: 13px 14px; }
+      #output-grid > .workspace-card { padding: 20px 18px; border-radius: 16px; }
+      #output-grid { gap: 16px; }
+      #analyse-btn { min-height: 50px; font-size: 14.5px; }
+      .projects-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .profile-hero { padding: 20px; }
+      .profile-hero h2 { font-size: 23px; }
+      .profile-avatar { height: 52px; width: 52px; font-size: 21px; }
+      .home-hero { padding: 22px 18px; }
+      .mode-toggle button { padding: 6px 9px; font-size: 11.5px; }
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -2431,16 +2609,20 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <!-- Mode Toggle -->
-              <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label="Analysis mode">
-                <button id="mode-standard-btn" type="button" class="rounded-md bg-white px-2.5 py-1 text-slate-900 shadow-sm transition">
+              <div class="mode-toggle inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-medium" role="group" aria-label="Analysis mode">
+                <button id="mode-standard-btn" type="button" aria-pressed="true" class="rounded-lg bg-white px-3 py-1.5 text-slate-900 shadow-sm transition">
                   Standard brief
                 </button>
-                <button id="mode-revision-btn" type="button" class="rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                <button id="mode-revision-btn" type="button" aria-pressed="false" class="rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-slate-900 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                   Follow-up / Revision
                 </button>
               </div>
             </div>
           </div>
+
+          <p id="mode-hint" class="mb-3 hidden rounded-xl border border-fuchsia-200 bg-fuchsia-50/80 px-4 py-2.5 text-[12.5px] leading-relaxed text-fuchsia-900">
+            <strong class="font-semibold">Revision mode.</strong> Paste the client's latest update below. The open brief stays the source of truth and we show exactly what changed.
+          </p>
 
           <!-- Optional Project Context Toggle -->
           <div class="mb-3">
@@ -2956,6 +3138,8 @@
             <div class="panel-body">
               <dl class="info-list">
                 <div><dt>Username</dt><dd id="profile-info-username">&mdash;</dd></div>
+                <div id="profile-info-email-row" class="hidden"><dt>Google email</dt><dd id="profile-info-email">&mdash;</dd></div>
+                <div><dt>Sign-in</dt><dd id="profile-info-method">Username &amp; password</dd></div>
                 <div><dt>Member since</dt><dd id="profile-info-created">&mdash;</dd></div>
                 <div><dt>Saved projects</dt><dd id="profile-info-projects">0</dd></div>
                 <div><dt>Storage</dt><dd>Private to your account</dd></div>
@@ -3049,7 +3233,7 @@
 
         <div class="max-w-sm">
           <h2 class="text-2xl font-semibold leading-snug tracking-tight text-white">Every brief, on every device.</h2>
-          <p class="mt-3 text-sm leading-6 text-slate-400">One username and password keeps your projects, revisions and checklists in sync. No email step, no waiting.</p>
+          <p class="mt-3 text-sm leading-6 text-slate-400">Sign in with Google in one tap, or use a username and password. Either way, your projects, revisions and checklists stay in sync.</p>
           <ul class="mt-8 space-y-4 text-sm leading-6 text-slate-300">
             <li class="flex gap-3">
               <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -3087,14 +3271,26 @@
           </div>
 
           <h1 id="auth-gate-title" class="text-[22px] font-semibold tracking-tight text-slate-900">Sign in to BriefReady</h1>
-          <p id="auth-gate-subtitle" class="mt-1.5 text-sm leading-6 text-slate-600">Use the same username and password on any device to get your work back.</p>
+          <p id="auth-gate-subtitle" class="mt-1.5 text-sm leading-6 text-slate-600">Continue with Google, or use your username and password on any device.</p>
 
           <div class="mt-6 inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5" role="tablist" aria-label="Account action">
             <button id="auth-tab-signin" type="button" role="tab" aria-selected="true" class="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-900 shadow-sm transition">Sign in</button>
             <button id="auth-tab-signup" type="button" role="tab" aria-selected="false" class="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900">Create account</button>
           </div>
 
-          <form id="auth-form" class="mt-5 space-y-4" novalidate>
+          <a id="auth-google-btn" href="/api/auth/google" class="google-btn mt-5" role="button" aria-label="Continue with Google">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.86c2.26-2.09 3.56-5.16 3.56-8.87z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.86-3c-1.08.72-2.45 1.15-4.09 1.15-3.13 0-5.78-2.12-6.73-4.96H1.29v3.09A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56V6.63H1.29a12 12 0 0 0 0 10.74l3.98-3.09z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.58 1.79l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.63l3.98 3.09C6.22 6.88 8.87 4.75 12 4.75z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </a>
+
+          <div class="auth-divider" role="presentation"><span>or use a username</span></div>
+
+          <form id="auth-form" class="mt-4 space-y-4" novalidate>
             <div>
               <label for="auth-username" class="mb-1.5 block text-xs font-medium text-slate-700">Username</label>
               <input id="auth-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none" placeholder="your-username" />
@@ -3118,7 +3314,7 @@
             <button id="auth-submit" type="submit" class="btn-primary-grad inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">Sign in</button>
           </form>
 
-          <p class="mt-6 text-xs leading-5 text-slate-500">No email required. Your username is case-insensitive, and your password is never stored in the browser.</p>
+          <p class="mt-6 text-xs leading-5 text-slate-500">Username accounts do not need an email. Google accounts use your verified Google email. Your password is never stored in the browser.</p>
         </div>
       </div>
     </div>
@@ -3266,6 +3462,7 @@
         authGateSubtitle: document.getElementById('auth-gate-subtitle'),
         authTabSignin: document.getElementById('auth-tab-signin'),
         authTabSignup: document.getElementById('auth-tab-signup'),
+        authGoogleBtn: document.getElementById('auth-google-btn'),
         authUsername: document.getElementById('auth-username'),
         authPassword: document.getElementById('auth-password'),
         authConfirm: document.getElementById('auth-confirm'),
@@ -3662,8 +3859,8 @@
         els.authTabSignup.setAttribute('aria-selected', String(signup));
         els.authGateTitle.textContent = signup ? 'Create your account' : 'Sign in to BriefReady';
         els.authGateSubtitle.textContent = signup
-          ? 'Choose a username and password. Use them to sign in on any device.'
-          : 'Use the same username and password on any device to get your work back.';
+          ? 'Create an account with Google in one tap, or choose a username and password.'
+          : 'Continue with Google, or use the same username and password on any device.';
         els.authConfirmWrap.classList.toggle('hidden', !signup);
         els.authPasswordHint.classList.toggle('hidden', !signup);
         els.authSubmit.textContent = signup ? 'Create account' : 'Sign in';
@@ -3746,7 +3943,7 @@
 
         let owner = null;
         try { owner = localStorage.getItem(IMPORT_OWNER_KEY); } catch { /* ignore */ }
-        const canImport = importLocal && local.length > 0 && owner !== AUTH.user.username;
+        const canImport = importLocal && local.length > 0 && (!owner || owner === AUTH.user.username);
 
         if (canImport) {
           for (const project of local) {
@@ -3860,20 +4057,32 @@
 
       async function initAccounts() {
         document.body.classList.add('overflow-hidden');
+        const params = new URLSearchParams(location.search);
+        const oauthError = params.get('authError');
+        const googleDone = params.get('auth') === 'google';
+        if (oauthError || googleDone) {
+          params.delete('authError');
+          params.delete('auth');
+          const query = params.toString();
+          history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+        }
         try {
           const data = await apiRequest('/api/auth/session');
           if (data?.user) {
             await startSession(data.user);
+            if (googleDone) showToast('Signed in with Google');
           } else {
             renderAuthUI();
             setSyncStatus('signed-out');
             showAuthGate();
+            if (oauthError) showAuthError(oauthError);
           }
         } catch (err) {
           console.error('Session check failed:', err);
           renderAuthUI();
           setSyncStatus('offline');
           showAuthGate();
+          if (oauthError) showAuthError(oauthError);
         }
       }
 
@@ -3967,20 +4176,43 @@
 
       function setMode(nextMode) {
         if (nextMode === 'revision' && !state.activeId) return;
+        const previous = state.mode;
         state.mode = nextMode;
         const isRev = nextMode === 'revision';
         els.modeStandardBtn.className = isRev
-          ? 'rounded-md px-2.5 py-1 text-slate-600 transition hover:text-[#0F1B2D]'
-          : 'rounded-md bg-white px-2.5 py-1 text-[#0F1B2D] shadow-sm transition';
+          ? 'rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-[#17122E]'
+          : 'rounded-lg bg-white px-3 py-1.5 text-[#17122E] shadow-sm transition';
         els.modeRevisionBtn.className = isRev
-          ? 'rounded-md bg-white px-2.5 py-1 text-[#7C3AED] shadow-sm transition'
-          : 'rounded-md px-2.5 py-1 text-slate-600 transition hover:text-[#0F1B2D] disabled:opacity-50 disabled:cursor-not-allowed';
+          ? 'rounded-lg bg-white px-3 py-1.5 text-[#B3268A] shadow-sm transition'
+          : 'rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-[#17122E] disabled:opacity-50 disabled:cursor-not-allowed';
+        els.modeStandardBtn.setAttribute('aria-pressed', String(!isRev));
+        els.modeRevisionBtn.setAttribute('aria-pressed', String(isRev));
+
+        const hint = document.getElementById('mode-hint');
+        if (hint) hint.classList.toggle('hidden', !isRev);
+        const card = document.getElementById('request-card');
+        if (card) card.classList.toggle('is-revision', isRev);
 
         els.inputHeading.textContent = isRev ? 'Follow-up / revision' : 'Client request';
         els.requestInput.placeholder = isRev
-          ? 'Paste new client update or scope change request...'
+          ? 'Paste the client\'s latest update or scope change...'
           : 'Project idea or request...';
         els.analyseLabel.textContent = isRev ? 'Analyse Revision \u2192' : 'Analyse & Save \u2192';
+
+        if (isRev && previous !== 'revision') {
+          if (els.requestInput.value.trim() === state.rawText.trim()) {
+            els.requestInput.value = '';
+          }
+          updateCharCount();
+          setError('');
+          els.requestInput.focus();
+        } else if (!isRev && previous === 'revision') {
+          if (!els.requestInput.value.trim() && state.rawText) {
+            els.requestInput.value = state.rawText;
+          }
+          updateCharCount();
+          setError('');
+        }
       }
 
       function applyBriefToState(rawText, rawBrief, opts = {}) {
@@ -4711,6 +4943,8 @@
               fallbackUsed: data.fallbackUsed
             });
             setMode('standard');
+            els.requestInput.value = state.rawText;
+            updateCharCount();
             showToast(`Saved revision ${nextVersion}`);
           } else {
             const sameRequest = Boolean(state.activeId) && text === state.rawText.trim();
@@ -4828,6 +5062,20 @@
       els.analyseBtn.addEventListener('click', () => {
         if (state.isAnalysing) return;
         analyseWithAI(els.requestInput.value, true);
+      });
+
+      els.modeStandardBtn.addEventListener('click', () => {
+        if (state.isAnalysing) return;
+        setMode('standard');
+      });
+
+      els.modeRevisionBtn.addEventListener('click', () => {
+        if (state.isAnalysing) return;
+        if (!state.activeId) {
+          showToast('Analyse or open a brief first, then add a follow-up.');
+          return;
+        }
+        setMode('revision');
       });
 
       els.requestInput.addEventListener('input', updateCharCount);
@@ -4995,6 +5243,23 @@
       els.authTabSignin.addEventListener('click', () => setAuthMode('signin'));
       els.authTabSignup.addEventListener('click', () => setAuthMode('signup'));
       els.authForm.addEventListener('submit', submitAuthForm);
+      els.authGoogleBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        const params = new URLSearchParams(location.search);
+        params.delete('auth');
+        params.delete('authError');
+        const query = params.toString();
+        const next = location.pathname + (query ? '?' + query : '') + location.hash;
+        const label = els.authGoogleBtn.querySelector('span');
+        els.authGoogleBtn.setAttribute('aria-busy', 'true');
+        if (label) label.textContent = 'Opening Google…';
+        location.assign('/api/auth/google?next=' + encodeURIComponent(next || '/#workspace'));
+      });
+      window.addEventListener('pageshow', () => {
+        els.authGoogleBtn.removeAttribute('aria-busy');
+        const label = els.authGoogleBtn.querySelector('span');
+        if (label) label.textContent = 'Continue with Google';
+      });
       els.authTogglePassword.addEventListener('click', () => {
         const show = els.authPassword.type === 'password';
         els.authPassword.type = show ? 'text' : 'password';
@@ -5422,6 +5687,10 @@
         setText('profile-username', name === 'Guest' ? 'Not signed in' : name);
         setText('profile-created', user ? 'Member since ' + formatDate(user.createdAt) : 'Sign in to see your account details.');
         setText('profile-info-username', user ? name : '—');
+        const emailRow = document.getElementById('profile-info-email-row');
+        if (emailRow) emailRow.classList.toggle('hidden', !user?.email);
+        setText('profile-info-email', user?.email || '—');
+        setText('profile-info-method', user?.provider === 'google' ? 'Google account' : 'Username & password');
         setText('profile-info-created', user ? formatDate(user.createdAt) : '—');
         setText('profile-info-projects', all.length);
         setText('profile-stat-projects', all.length);

@@ -10,7 +10,7 @@ BriefReady turns an informal client request into an editable six-part project br
 - **Revisions**: snapshot a brief, analyse a follow-up message, and compare what changed in scope.
 - **Projects library**: every saved brief in one place, with search, status filters, and a 0–100 clarity bar.
 - **Handoff exports**: client clarification message, kickoff handoff, Markdown download, and copyable full brief.
-- **Accounts**: one username and password restores the same projects, revisions, and checklists on any device.
+- **Accounts**: Google sign-in or a username and password. Either way, the same projects, revisions, and checklists come back on any device.
 
 The app shell has five views reached from the navigation drawer: **Home**, **Workspace**, **Projects**, **Settings**, and **Profile**. The drawer is closed by default and opens from the three-line menu button.
 
@@ -46,15 +46,25 @@ Use `npm.cmd run dev` for watch mode. The server is the only entry point; the br
 
 ## Accounts and storage
 
-Accounts are custom, not Supabase Auth:
+Accounts use two sign-in methods that share the same app session:
 
+- **Google** through Supabase Auth. The server starts a PKCE OAuth flow, exchanges the one-time code, verifies the Google identity, links it to an app account, and sets the same `br_session` cookie. No Supabase token reaches the browser.
+- **Username + password** with bcrypt hashing inside Postgres (`pgcrypto`).
 - Usernames are case-insensitive and match `^[A-Za-z0-9][A-Za-z0-9_.-]{2,31}$`.
-- Passwords are 8–128 characters and hashed with bcrypt inside Postgres (`pgcrypto`).
+- Passwords are 8–128 characters.
 - The browser only holds an opaque `HttpOnly` cookie named `br_session` (30 days, `SameSite=Lax`, `Secure` on HTTPS). JavaScript cannot read the session token.
-- The server calls `SECURITY DEFINER` RPCs (`br_signup`, `br_login`, `br_logout`, `br_me`, `br_state`, `br_project_put`, `br_project_delete`, `br_projects_clear`, `br_settings_put`) with the anon key.
+- The server calls `SECURITY DEFINER` RPCs (`br_signup`, `br_login`, `br_oauth_login`, `br_logout`, `br_me`, `br_state`, `br_project_put`, `br_project_delete`, `br_projects_clear`, `br_settings_put`) with the anon key.
 - Tables live in the non-exposed `app` schema with RLS enabled and no anon grants. The browser cannot query them directly.
+- Google accounts store the verified email and provider subject on `app.users`; the username is derived from the email and de-duplicated automatically.
 - A user can store up to 60 projects, each up to roughly 400 KB.
-- After eight failed logins the account locks for 15 minutes. Auth routes also have an in-memory per-IP throttle.
+- After eight failed password logins the account locks for 15 minutes. Auth routes also have an in-memory per-IP throttle.
+
+For Google sign-in, enable the Google provider in Supabase **Authentication → Providers**, and add these redirect URLs in **Authentication → URL Configuration**:
+
+- Production: `https://brief-ready-liart.vercel.app/api/auth/google/callback`
+- Local: `http://localhost:3000/api/auth/google/callback`
+
+If the local callback is not allowlisted, Google sign-in will return to the production Site URL instead. Test Google on the deployed URL.
 
 On the first sign-in for a given user on a device, existing local projects are imported once. Afterwards the server is the source of truth and `localStorage` is only a cache.
 
@@ -66,6 +76,8 @@ On the first sign-in for a given user on a device, existing local projects are i
 | `GET` | `/api/auth/session` | Current user or `null`. |
 | `POST` | `/api/auth/signup` | `{ username, password }` → creates account and session. |
 | `POST` | `/api/auth/login` | `{ username, password }` → session cookie. |
+| `GET` | `/api/auth/google` | Starts Google OAuth (PKCE) via Supabase Auth. |
+| `GET` | `/api/auth/google/callback` | Exchanges the OAuth code, links the account, sets the session cookie, redirects to `/#workspace`. |
 | `POST` | `/api/auth/logout` | Clears the session cookie and session row. |
 | `GET` | `/api/data` | `{ projects, settings }` for the signed-in user. |
 | `POST` | `/api/data/project` | Upsert `{ project }`. |
@@ -101,5 +113,7 @@ On the first sign-in for a given user on a device, existing local projects are i
 - Repository: <https://github.com/Atchyutha-Rao/Brief-Ready-By-Hackathon-Hacker>
 - Deploy from this folder with `vercel --prod` (Vercel CLI) after linking the project.
 - Set `OPENROUTER_API_KEY` (or `GEMINI_API_KEY`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY` in the Vercel project's Production environment variables.
+- Enable Google under Supabase **Authentication → Providers**, and allow the callback URL above in **Authentication → URL Configuration**.
+- `PUBLIC_ORIGIN` is optional. Set it only if the app is served behind a custom domain or proxy and the forwarded host is wrong.
 - Never put a Supabase service-role key in the frontend or in `public/`. Only the publishable/anon key is used.
 - Behind a proxy, Express trusts the forwarded protocol so the session cookie is marked `Secure` only on HTTPS.

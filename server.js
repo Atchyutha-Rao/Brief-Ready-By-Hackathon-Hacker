@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
 
@@ -25,6 +26,8 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const ACCOUNTS_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const SESSION_COOKIE = 'br_session';
+const OAUTH_STATE_COOKIE = 'br_oauth_state';
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const SESSION_DAYS = 30;
 
 app.use(express.json({ limit: '1mb' }));
@@ -171,6 +174,154 @@ function throttleAuth(req, res, next) {
 function normalizeUsername(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
+
+// ---------------------------------------------------------------
+// Google sign-in (Supabase Auth OAuth, PKCE)
+// The browser never sees a Supabase token: the server exchanges the
+// one-time code, links the verified identity to an app account, and
+// issues the same opaque HttpOnly session cookie used by password
+// sign-in.
+// ---------------------------------------------------------------
+
+function base64Url(buffer) {
+  return Buffer.from(buffer).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function requestOrigin(req) {
+  const configured = (process.env.PUBLIC_ORIGIN || '').replace(/\/+$/, '');
+  if (configured) return configured;
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
+function safeNextPath(value) {
+  const next = typeof value === 'string' ? value : '';
+  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/#workspace';
+  return next;
+}
+
+function oauthCookieOptions(req) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
+    maxAge: OAUTH_STATE_TTL_MS,
+    path: '/',
+  };
+}
+
+function readOauthState(req) {
+  const raw = parseCookies(req.headers.cookie)[OAUTH_STATE_COOKIE];
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function authErrorRedirect(req, res, message) {
+  const origin = requestOrigin(req);
+  return res.redirect(`${origin}/?authError=${encodeURIComponent(message)}#workspace`);
+}
+
+app.get(['/api/auth/google', '/api/auth/google/start'], throttleAuth, (req, res) => {
+  if (!ACCOUNTS_CONFIGURED) {
+    return authErrorRedirect(req, res, 'Google sign-in is not configured on this server yet.');
+  }
+
+  const state = base64Url(crypto.randomBytes(24));
+  const verifier = base64Url(crypto.randomBytes(48));
+  const challenge = base64Url(crypto.createHash('sha256').update(verifier).digest());
+  const next = safeNextPath(req.query.next);
+
+  res.cookie(OAUTH_STATE_COOKIE, JSON.stringify({ state, verifier, next }), oauthCookieOptions(req));
+
+  const params = new URLSearchParams({
+    provider: 'google',
+    redirect_to: `${requestOrigin(req)}/api/auth/google/callback`,
+    code_challenge: challenge,
+    code_challenge_method: 's256',
+  });
+  return res.redirect(`${SUPABASE_URL}/auth/v1/authorize?${params.toString()}`);
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+  if (!ACCOUNTS_CONFIGURED) {
+    return authErrorRedirect(req, res, 'Google sign-in is not configured on this server yet.');
+  }
+
+  const saved = readOauthState(req);
+  res.clearCookie(OAUTH_STATE_COOKIE, { path: '/' });
+
+  if (req.query.error) {
+    return authErrorRedirect(req, res, 'Google sign-in was cancelled. You can try again or use your username.');
+  }
+
+  const code = typeof req.query.code === 'string' ? req.query.code : '';
+  const state = typeof req.query.state === 'string' ? req.query.state : '';
+  if (!saved?.state || !saved?.verifier || !state || state !== saved.state) {
+    return authErrorRedirect(req, res, 'Google sign-in expired. Please try again.');
+  }
+  if (!code) {
+    return authErrorRedirect(req, res, 'Google did not return a sign-in code. Please try again.');
+  }
+
+  let user;
+  try {
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=pkce`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ auth_code: code, code_verifier: saved.verifier }),
+    });
+    const text = await response.text();
+    let payload = null;
+    if (text) {
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        payload = null;
+      }
+    }
+    if (!response.ok || !payload?.user) {
+      const reason = payload?.msg || payload?.error_description || payload?.error || `OAuth exchange failed (${response.status})`;
+      throw new Error(reason);
+    }
+    user = payload.user;
+  } catch (err) {
+    console.error('Google token exchange failed:', err?.message || err);
+    return authErrorRedirect(req, res, 'Google sign-in could not be completed. Please try again.');
+  }
+
+  const email = String(user.email || '').trim();
+  const subject = String(user.id || '').trim();
+  const provider = String(user.app_metadata?.provider || user.identities?.[0]?.provider || '');
+  if (!email || !subject || provider !== 'google') {
+    return authErrorRedirect(req, res, 'Google did not share a verified email address. Please try another account.');
+  }
+
+  try {
+    const result = await callRpc('br_oauth_login', {
+      p_provider: 'google',
+      p_subject: subject,
+      p_email: email,
+      p_name: String(user.user_metadata?.full_name || user.user_metadata?.name || '').trim(),
+    });
+    res.cookie(SESSION_COOKIE, result.token, sessionCookie(req));
+
+    const target = new URL(safeNextPath(saved.next), requestOrigin(req));
+    target.searchParams.set('auth', 'google');
+    return res.redirect(target.toString());
+  } catch (err) {
+    console.error('Google account link failed:', err?.message || err);
+    return authErrorRedirect(req, res, 'Google sign-in could not create your account. Please try again.');
+  }
+});
 
 app.get('/api/auth/session', async (req, res) => {
   if (!ACCOUNTS_CONFIGURED) return res.json({ user: null, configured: false });
